@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core'
-import { Subscription } from 'rxjs'
+import { Observable, Subject, Subscription } from 'rxjs'
 import {
   activateWorkspace,
   createWorkspace,
@@ -28,6 +28,7 @@ export class SpaceManagerService {
   private workspaceIdByTab = new Map<ManagedTab, WorkspaceId>()
   private tabOpenedSubscription: Subscription
   private tabClosedSubscription: Subscription
+  private runtimeChanged = new Subject<void>()
   private switching = false
 
   constructor (
@@ -37,6 +38,10 @@ export class SpaceManagerService {
     this.state = this.repository.load()
     this.tabOpenedSubscription = this.adapter.tabOpened$.subscribe(tab => this.onTabOpened(tab))
     this.tabClosedSubscription = this.adapter.tabClosed$.subscribe(tab => this.onTabClosed(tab))
+  }
+
+  get runtimeChanged$ (): Observable<void> {
+    return this.runtimeChanged.asObservable()
   }
 
   getState (): WorkspaceState {
@@ -65,6 +70,7 @@ export class SpaceManagerService {
     this.state = nextState
     this.repository.save(this.state)
     this.applyWorkspaceVisibility(previousActiveWorkspaceId, this.state.activeWorkspaceId)
+    this.emitRuntimeChanged()
     return getActiveWorkspace(this.state)
   }
 
@@ -82,6 +88,7 @@ export class SpaceManagerService {
     this.state = nextState
     this.repository.save(this.state)
     this.applyWorkspaceColors(workspaceId)
+    this.emitRuntimeChanged()
     return getWorkspace(this.state, workspaceId)
   }
 
@@ -91,6 +98,7 @@ export class SpaceManagerService {
     if (nextState === this.state) {
       if (this.state.activeWorkspaceId === workspaceId) {
         this.applyWorkspaceVisibility(workspaceId, workspaceId)
+        this.emitRuntimeChanged()
       }
       return
     }
@@ -98,6 +106,7 @@ export class SpaceManagerService {
     this.state = nextState
     this.repository.save(this.state)
     this.applyWorkspaceVisibility(previousActiveWorkspaceId, workspaceId)
+    this.emitRuntimeChanged()
   }
 
   deactivateWorkspace (): void {
@@ -110,6 +119,7 @@ export class SpaceManagerService {
     this.state = nextState
     this.repository.save(this.state)
     this.applyWorkspaceVisibility(previousActiveWorkspaceId, null)
+    this.emitRuntimeChanged()
   }
 
   moveActiveTabToActiveWorkspace (): boolean {
@@ -121,6 +131,7 @@ export class SpaceManagerService {
 
     this.registerTab(workspaceId, tab)
     this.applyWorkspaceColors(workspaceId)
+    this.emitRuntimeChanged()
     return true
   }
 
@@ -135,6 +146,7 @@ export class SpaceManagerService {
   dispose (): void {
     this.tabOpenedSubscription.unsubscribe()
     this.tabClosedSubscription.unsubscribe()
+    this.runtimeChanged.complete()
   }
 
   private onTabOpened (tab: ManagedTab): void {
@@ -144,10 +156,13 @@ export class SpaceManagerService {
 
     this.registerTab(this.state.activeWorkspaceId, tab)
     this.applyWorkspaceColors(this.state.activeWorkspaceId)
+    this.emitRuntimeChanged()
   }
 
   private onTabClosed (tab: ManagedTab): void {
-    this.unregisterTab(tab)
+    if (this.unregisterTab(tab)) {
+      this.emitRuntimeChanged()
+    }
   }
 
   private applyWorkspaceVisibility (previousWorkspaceId: WorkspaceId|null, nextWorkspaceId: WorkspaceId|null): void {
@@ -193,10 +208,10 @@ export class SpaceManagerService {
     this.workspaceIdByTab.set(tab, workspaceId)
   }
 
-  private unregisterTab (tab: ManagedTab): void {
+  private unregisterTab (tab: ManagedTab): boolean {
     const workspaceId = this.workspaceIdByTab.get(tab)
     if (!workspaceId) {
-      return
+      return false
     }
 
     this.tabsByWorkspaceId.set(
@@ -204,6 +219,7 @@ export class SpaceManagerService {
       this.getTabsForWorkspace(workspaceId).filter(item => item !== tab),
     )
     this.workspaceIdByTab.delete(tab)
+    return true
   }
 
   private applyWorkspaceColors (workspaceId: WorkspaceId): void {
@@ -219,5 +235,9 @@ export class SpaceManagerService {
 
   private getTabsForWorkspace (workspaceId: WorkspaceId): ManagedTab[] {
     return this.tabsByWorkspaceId.get(workspaceId) || []
+  }
+
+  private emitRuntimeChanged (): void {
+    this.runtimeChanged.next()
   }
 }

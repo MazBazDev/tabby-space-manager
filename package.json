@@ -13,7 +13,7 @@
     "build": "webpack --mode production --progress --color",
     "build:dev": "webpack --mode development --progress --color",
     "watch": "webpack --mode development --progress --color --watch",
-    "test": "ts-node --compiler-options '{\"module\":\"commonjs\"}' test/domain.test.ts && ts-node --compiler-options '{\"module\":\"commonjs\"}' test/manager.test.ts",
+    "test": "ts-node --compiler-options '{\"module\":\"commonjs\"}' test/domain.test.ts && ts-node --compiler-options '{\"module\":\"commonjs\"}' test/manager.test.ts && ts-node --compiler-options '{\"module\":\"commonjs\"}' test/workspaceToolbar.test.ts",
     "prepublishOnly": "npm run build"
   },
   "files": [

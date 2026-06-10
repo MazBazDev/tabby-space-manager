@@ -29,11 +29,18 @@ export class SpaceManagerCommandProvider extends CommandProvider {
   async provide (_context: CommandContext): Promise<Command[]> {
     const spaces = this.injector.get(SpaceManagerService)
     const state = spaces.getState()
+    const runtimeViewByWorkspaceId = new Map(spaces.getRuntimeView().map(view => [view.workspace.id, view]))
     const workspaceCommands = state.workspaces.map((workspace, index) => ({
       id: `space-manager.workspace.${workspace.id}`,
       label: workspace.name,
       sublabel: 'Workspace',
-      icon: workspaceToolbarIcon(workspace.name, workspace.color, state.activeWorkspaceId === workspace.id),
+      icon: workspaceToolbarIcon(
+        workspace.id,
+        workspace.name,
+        workspace.color,
+        state.activeWorkspaceId === workspace.id,
+        runtimeViewByWorkspaceId.get(workspace.id)?.tabs.length || 0,
+      ),
       locations: [CommandLocation.LeftToolbar],
       weight: -100 + index,
       run: async () => spaces.switchWorkspace(workspace.id),

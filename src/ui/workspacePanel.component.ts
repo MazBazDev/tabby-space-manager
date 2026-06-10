@@ -105,6 +105,14 @@ import { WorkspaceFormModalComponent, WorkspaceFormValue } from './workspaceModa
     .space-manager-inline-actions {
       padding-top: 6px;
     }
+
+    .space-manager-empty-workspace {
+      align-items: center;
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      min-height: 34px;
+    }
   `],
 })
 export class WorkspacePanelComponent implements AfterViewInit {

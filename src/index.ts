@@ -19,7 +19,7 @@ import { SpaceManagerService } from './tabby/spaceManager.service'
 import { TabbyWorkspaceAdapter } from './tabby/adapter'
 import { WorkspaceRepository } from './tabby/repository'
 import { SpaceManagerToolbarButtonProvider } from './toolbarButtonProvider'
-import { installWorkspaceToolbarStyles } from './ui/workspaceToolbar'
+import { installWorkspaceToolbarStyles, renderWorkspaceToolbarState } from './ui/workspaceToolbar'
 import { WorkspaceFormModalComponent } from './ui/workspaceModals.component'
 import { WorkspacePanelComponent } from './ui/workspacePanel.component'
 
@@ -64,8 +64,16 @@ export default class SpaceManagerModule {
     hotkeys: HotkeysService,
     ngbModal: NgbModal,
     injector: Injector,
+    config: ConfigService,
   ) {
     installWorkspaceToolbarStyles()
+
+    config.ready$.toPromise().then(() => {
+      const spaces = injector.get(SpaceManagerService)
+      const renderWorkspaceButtons = () => renderWorkspaceToolbarState(spaces.getRuntimeView())
+      setTimeout(renderWorkspaceButtons)
+      spaces.runtimeChanged$.subscribe(() => setTimeout(renderWorkspaceButtons))
+    })
 
     hotkeys.hotkey$.subscribe(async hotkey => {
       if (hotkey === 'space-manager.open-panel') {

@@ -1,3 +1,5 @@
+import { WorkspaceRuntimeView } from '../tabby/spaceManager.service'
+
 const TOOLBAR_STYLE_ID = 'space-manager-toolbar-styles'
 const MAX_WORKSPACE_LABEL_LENGTH = 18
 
@@ -76,30 +78,72 @@ export function installWorkspaceToolbarStyles (): void {
     .btn-tab-bar svg.space-manager-workspace-icon {
       width: auto !important;
       height: calc(21px * var(--spaciness)) !important;
-      max-width: 160px;
+      max-width: 190px;
       overflow: visible;
     }
   `
   document.head.appendChild(style)
 }
 
-export function workspaceToolbarIcon (name: string, color: string, active: boolean): string {
+export function renderWorkspaceToolbarState (views: WorkspaceRuntimeView[]): void {
+  if (typeof document === 'undefined') {
+    return
+  }
+
+  for (const view of views) {
+    const icon = document.querySelector(`svg.space-manager-workspace-icon[data-workspace-id="${cssEscape(view.workspace.id)}"]`)
+    const button = icon?.closest('button.btn-tab-bar')
+    if (!button) {
+      continue
+    }
+
+    button.innerHTML = workspaceToolbarIcon(
+      view.workspace.id,
+      view.workspace.name,
+      view.workspace.color,
+      view.active,
+      view.tabs.length,
+    )
+  }
+}
+
+export function workspaceToolbarIcon (
+  workspaceId: string,
+  name: string,
+  color: string,
+  active: boolean,
+  tabCount: number,
+): string {
   const label = truncateLabel(name)
-  const width = Math.min(160, 24 + label.length * 7)
-  const activeClass = active ? ' is-active' : ''
+  const empty = tabCount === 0
+  const emptyLabel = empty ? ' Empty' : ''
+  const width = Math.min(190, 24 + label.length * 7 + (empty ? 42 : 0))
+  const activeClass = `${active ? ' is-active' : ''}${empty ? ' is-empty' : ''}`
   const activeAccent = active
     ? `<rect x="0" y="19" width="${width}" height="2" rx="1" fill="${escapeAttribute(color)}"></rect>`
     : ''
   const labelWeight = active ? 700 : 600
+  const emptyBadge = empty
+    ? `<text x="${width - 34}" y="14" fill="currentColor" font-size="9.5" font-weight="600" font-family="inherit" opacity="0.58">${emptyLabel.trim()}</text>`
+    : ''
 
   return `
-    <svg class="space-manager-workspace-icon${activeClass}" viewBox="0 0 ${width} 21" width="${width}" height="21" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg class="space-manager-workspace-icon${activeClass}" data-workspace-id="${escapeAttribute(workspaceId)}" viewBox="0 0 ${width} 21" width="${width}" height="21" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="7" cy="10" r="4" fill="${escapeAttribute(color)}"></circle>
       <circle cx="7" cy="10" r="5.5" fill="none" stroke="${escapeAttribute(color)}" stroke-opacity="${active ? '0.85' : '0.28'}" stroke-width="1"></circle>
       <text x="18" y="14" fill="currentColor" font-size="11.5" font-weight="${labelWeight}" font-family="inherit">${escapeText(label)}</text>
+      ${emptyBadge}
       ${activeAccent}
     </svg>
   `
+}
+
+function cssEscape (value: string): string {
+  if (typeof CSS !== 'undefined' && CSS.escape) {
+    return CSS.escape(value)
+  }
+
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
 function truncateLabel (label: string): string {

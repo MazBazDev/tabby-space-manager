@@ -85,6 +85,8 @@ class FakeAdapter {
 const repository = new FakeRepository()
 const adapter = new FakeAdapter()
 const manager = new SpaceManagerService(repository as any, adapter as any)
+let runtimeChanges = 0
+manager.runtimeChanged$.subscribe(() => runtimeChanges++)
 
 const normalTab = fakeTab('normal')
 const untouchedNormalTab = fakeTab('untouched-normal')
@@ -147,12 +149,14 @@ const workspaceC = manager.createWorkspace('C', '#333333')!
 const tabC1 = fakeTab('c1')
 adapter.visibleTabs.push(tabC1)
 adapter.tabOpenedSubject.next(tabC1)
+const runtimeChangesBeforeClosingLastTab = runtimeChanges
 adapter.visibleTabs = adapter.visibleTabs.filter(tab => tab !== tabC1)
 adapter.tabClosedSubject.next(tabC1)
 assert.deepStrictEqual(
   manager.getRuntimeView().find(view => view.workspace.id === workspaceC.id)?.tabs,
   [],
 )
+assert.strictEqual(runtimeChanges, runtimeChangesBeforeClosingLastTab + 1)
 manager.switchWorkspace(workspaceC.id)
 assert.strictEqual(adapter.visibleTabs.includes(tabC1), false)
 

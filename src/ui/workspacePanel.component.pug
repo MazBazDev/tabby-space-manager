@@ -21,6 +21,8 @@
         .space-manager-tab(*ngFor="let tab of view.tabs")
           span.space-manager-tab-color([style.background]="view.workspace.color")
           span.space-manager-tab-title {{ tab.title }}
-        .space-manager-tab.space-manager-muted(*ngIf="!view.tabs.length") No workspace tabs yet
+        .space-manager-empty-workspace(*ngIf="!view.tabs.length")
+          span.space-manager-muted No terminals in this workspace
+          button.btn.btn-sm.btn-outline-secondary(type="button", (click)="newTerminal()") New Terminal
         .space-manager-inline-actions
           button.btn.btn-sm.btn-outline-secondary(type="button", (click)="deactivateWorkspace()") Deactivate Workspace
