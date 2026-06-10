@@ -70,9 +70,33 @@ export default class SpaceManagerModule {
 
     config.ready$.toPromise().then(() => {
       const spaces = injector.get(SpaceManagerService)
-      const renderWorkspaceButtons = () => renderWorkspaceToolbarState(spaces.getRuntimeView())
-      setTimeout(renderWorkspaceButtons)
-      spaces.runtimeChanged$.subscribe(() => setTimeout(renderWorkspaceButtons))
+      let pendingRenderRetry: number|null = null
+      let renderAttempts = 0
+      const renderWorkspaceButtons = (resetAttempts = false) => {
+        if (resetAttempts) {
+          renderAttempts = 0
+        }
+        if (pendingRenderRetry) {
+          clearTimeout(pendingRenderRetry)
+          pendingRenderRetry = null
+        }
+
+        const rendered = renderWorkspaceToolbarState(
+          spaces.getRuntimeView(),
+          { switchWorkspace: workspaceId => spaces.switchWorkspace(workspaceId) },
+        )
+        if (!rendered) {
+          renderAttempts++
+          if (renderAttempts <= 50) {
+            pendingRenderRetry = setTimeout(() => renderWorkspaceButtons(), 100) as any
+          }
+        } else {
+          renderAttempts = 0
+        }
+      }
+
+      renderWorkspaceButtons(true)
+      spaces.runtimeChanged$.subscribe(() => renderWorkspaceButtons(true))
     })
 
     hotkeys.hotkey$.subscribe(async hotkey => {

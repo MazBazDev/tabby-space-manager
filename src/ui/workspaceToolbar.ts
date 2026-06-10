@@ -1,6 +1,7 @@
 import { WorkspaceRuntimeView } from '../tabby/spaceManager.service'
 
 const TOOLBAR_STYLE_ID = 'space-manager-toolbar-styles'
+const TOOLBAR_HOST_CLASS = 'space-manager-toolbar-host'
 const MAX_WORKSPACE_LABEL_LENGTH = 18
 
 export function installWorkspaceToolbarStyles (): void {
@@ -26,6 +27,12 @@ export function installWorkspaceToolbarStyles (): void {
 
     app-root > .content > .tab-bar > .tabs + .btn-group.background > .d-flex {
       align-items: center;
+    }
+
+    .space-manager-toolbar-host {
+      align-items: center;
+      display: flex;
+      gap: 2px;
     }
 
     .btn-tab-bar:has(svg.space-manager-workspace-icon) {
@@ -85,18 +92,29 @@ export function installWorkspaceToolbarStyles (): void {
   document.head.appendChild(style)
 }
 
-export function renderWorkspaceToolbarState (views: WorkspaceRuntimeView[]): void {
+export interface WorkspaceToolbarActions {
+  switchWorkspace: (workspaceId: string) => void
+}
+
+export function renderWorkspaceToolbarState (
+  views: WorkspaceRuntimeView[],
+  actions: WorkspaceToolbarActions,
+): boolean {
   if (typeof document === 'undefined') {
-    return
+    return false
   }
 
-  for (const view of views) {
-    const icon = document.querySelector(`svg.space-manager-workspace-icon[data-workspace-id="${cssEscape(view.workspace.id)}"]`)
-    const button = icon?.closest('button.btn-tab-bar')
-    if (!button) {
-      continue
-    }
+  const host = getOrCreateToolbarHost()
+  if (!host) {
+    return false
+  }
 
+  host.replaceChildren(...views.map(view => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'btn btn-secondary btn-tab-bar space-manager-workspace-button'
+    button.title = view.workspace.name
+    button.dataset.workspaceId = view.workspace.id
     button.innerHTML = workspaceToolbarIcon(
       view.workspace.id,
       view.workspace.name,
@@ -104,7 +122,11 @@ export function renderWorkspaceToolbarState (views: WorkspaceRuntimeView[]): voi
       view.active,
       view.tabs.length,
     )
-  }
+    button.addEventListener('click', () => actions.switchWorkspace(view.workspace.id))
+    return button
+  }))
+
+  return true
 }
 
 export function workspaceToolbarIcon (
@@ -138,12 +160,21 @@ export function workspaceToolbarIcon (
   `
 }
 
-function cssEscape (value: string): string {
-  if (typeof CSS !== 'undefined' && CSS.escape) {
-    return CSS.escape(value)
+function getOrCreateToolbarHost (): HTMLElement|null {
+  const existingHost = document.querySelector<HTMLElement>(`.${TOOLBAR_HOST_CLASS}`)
+  if (existingHost) {
+    return existingHost
   }
 
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  const toolbarGroup = document.querySelector<HTMLElement>('app-root > .content > .tab-bar > .tabs + .btn-group.background')
+  if (!toolbarGroup) {
+    return null
+  }
+
+  const host = document.createElement('div')
+  host.className = TOOLBAR_HOST_CLASS
+  toolbarGroup.insertBefore(host, toolbarGroup.firstChild)
+  return host
 }
 
 function truncateLabel (label: string): string {

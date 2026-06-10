@@ -1,6 +1,6 @@
 import { Injectable, Injector } from '@angular/core'
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
-import { Command, CommandContext, CommandLocation, CommandProvider } from 'tabby-core'
+import { Command, CommandContext, CommandProvider } from 'tabby-core'
 import { SpaceManagerService } from './tabby/spaceManager.service'
 import { WorkspacePanelComponent } from './ui/workspacePanel.component'
 import { workspaceToolbarIcon } from './ui/workspaceToolbar'
@@ -41,7 +41,6 @@ export class SpaceManagerCommandProvider extends CommandProvider {
         state.activeWorkspaceId === workspace.id,
         runtimeViewByWorkspaceId.get(workspace.id)?.tabs.length || 0,
       ),
-      locations: [CommandLocation.LeftToolbar],
       weight: -100 + index,
       run: async () => spaces.switchWorkspace(workspace.id),
     } as Command))
