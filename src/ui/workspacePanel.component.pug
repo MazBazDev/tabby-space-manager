@@ -1,0 +1,26 @@
+.space-manager-panel(tabindex="0", #panelRoot, (keydown)="onKeyDown($event)")
+  .space-manager-header
+    .space-manager-title Workspaces
+    .space-manager-actions
+      button.btn.btn-sm.btn-outline-secondary(type="button", (click)="moveActiveTab()", [disabled]="!hasActiveWorkspace") Move Active Tab
+      button.btn.btn-sm.btn-outline-secondary(type="button", (click)="newTerminal()", [disabled]="!hasActiveWorkspace") New Terminal
+      button.btn.btn-sm.btn-primary(type="button", (click)="createWorkspace()") Create Workspace
+      button.btn.btn-sm.btn-link(type="button", (click)="close()") Close
+
+  .space-manager-empty(*ngIf="!views.length")
+    button.btn.btn-primary(type="button", (click)="createWorkspace()") Create Workspace
+
+  .space-manager-list(*ngIf="views.length")
+    .space-manager-workspace(*ngFor="let view of views", [class.active]="view.active")
+      .space-manager-workspace-button(type="button", (click)="switchWorkspace(view.workspace.id)")
+        span.space-manager-color([style.background]="view.workspace.color")
+        span.space-manager-name {{ view.workspace.name }}
+        span.space-manager-count {{ view.tabs.length }} tabs
+        button.btn.btn-sm.btn-link(type="button", (click)="editWorkspace(view.workspace, $event)") Edit
+      .space-manager-tabs(*ngIf="view.active")
+        .space-manager-tab(*ngFor="let tab of view.tabs")
+          span.space-manager-tab-color([style.background]="view.workspace.color")
+          span.space-manager-tab-title {{ tab.title }}
+        .space-manager-tab.space-manager-muted(*ngIf="!view.tabs.length") No workspace tabs yet
+        .space-manager-inline-actions
+          button.btn.btn-sm.btn-outline-secondary(type="button", (click)="deactivateWorkspace()") Deactivate Workspace

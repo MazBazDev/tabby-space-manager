@@ -1,0 +1,50 @@
+{
+  "name": "tabby-space-manager",
+  "version": "0.1.0",
+  "description": "Workspace manager plugin for Tabby",
+  "keywords": [
+    "tabby-plugin",
+    "workspace",
+    "tabs"
+  ],
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "scripts": {
+    "build": "webpack --mode production --progress --color",
+    "build:dev": "webpack --mode development --progress --color",
+    "watch": "webpack --mode development --progress --color --watch",
+    "test": "ts-node --compiler-options '{\"module\":\"commonjs\"}' test/domain.test.ts && ts-node --compiler-options '{\"module\":\"commonjs\"}' test/manager.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@angular/animations": "^15.2.0",
+    "@angular/common": "^15.2.0",
+    "@angular/core": "^15.2.0",
+    "@angular/forms": "^15.2.0",
+    "@angular/platform-browser": "^15.2.0",
+    "@ng-bootstrap/ng-bootstrap": "^14.2.0",
+    "@types/node": "^20.11.0",
+    "@types/webpack-env": "^1.16.0",
+    "apply-loader": "^2.0.0",
+    "css-loader": "^5.1.1",
+    "pug": "^2.0.3",
+    "pug-loader": "^2.4.0",
+    "rxjs": "^7.5.0",
+    "sass": "^1.69.0",
+    "sass-loader": "^11.0.1",
+    "style-loader": "^2.0.0",
+    "tabby-core": "1.0.231-nightly.0",
+    "tabby-settings": "1.0.231-nightly.0",
+    "tabby-terminal": "1.0.231-nightly.0",
+    "ts-loader": "^9.5.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^4.9.5",
+    "webpack": "^5.24.4",
+    "webpack-cli": "^4.5.0"
+  }
+}
