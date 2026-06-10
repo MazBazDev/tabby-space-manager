@@ -20,9 +20,10 @@ export function installWorkspaceToolbarStyles (): void {
       order: -1;
       flex: 0 0 auto;
       align-items: center;
-      gap: 2px;
-      padding: 0 6px;
-      border-right: 1px solid color-mix(in srgb, var(--bs-body-color) 12%, transparent);
+      gap: 0;
+      padding: 0 4px;
+      border: 0;
+      border-radius: 0;
     }
 
     app-root > .content > .tab-bar > .tabs + .btn-group.background > .d-flex {
@@ -32,66 +33,54 @@ export function installWorkspaceToolbarStyles (): void {
     .space-manager-toolbar-host {
       align-items: center;
       display: flex;
-      gap: 2px;
+      gap: 0;
     }
 
     .btn-tab-bar:has(svg.space-manager-workspace-icon) {
       position: relative;
-      height: calc(var(--tabs-height) - 7px);
+      height: calc(var(--tabs-height) - 9px);
       line-height: 1;
-      margin: 4px 0 3px;
-      padding: 0 9px;
-      border-radius: 7px 7px 0 0;
+      margin: 5px 0 4px;
+      padding: 0 6px;
+      border: 0 !important;
+      border-radius: 4px 4px 0 0;
+      background: transparent !important;
       color: var(--bs-body-color);
-      opacity: 0.68;
+      opacity: 0.62;
       text-transform: none;
-      box-shadow: inset 0 -1px 0 transparent;
+      box-shadow: none;
       transition: 0.14s background ease-out, 0.14s opacity ease-out, 0.14s box-shadow ease-out;
     }
 
     .btn-tab-bar:has(svg.space-manager-workspace-icon):hover {
-      background: color-mix(in srgb, var(--bs-body-color) 9%, transparent) !important;
-      opacity: 0.94;
+      background: color-mix(in srgb, var(--bs-body-color) 6%, transparent) !important;
+      opacity: 0.9;
     }
 
     .btn-tab-bar.space-manager-workspace-button.is-drop-target {
-      outline: 1px solid color-mix(in srgb, currentColor 32%, transparent);
-      outline-offset: -2px;
+      outline: 0;
     }
 
     .btn-tab-bar.space-manager-workspace-button.is-drag-over {
-      background: color-mix(in srgb, currentColor 13%, var(--theme-bg) 87%) !important;
+      background: color-mix(in srgb, currentColor 8%, transparent) !important;
       opacity: 1;
-      box-shadow:
-        inset 0 1px 0 color-mix(in srgb, currentColor 22%, transparent),
-        inset 0 -2px 0 currentColor;
+      box-shadow: none;
     }
 
     .btn-tab-bar:has(svg.space-manager-workspace-icon.is-active) {
-      height: var(--tabs-height);
-      margin: 0;
-      padding-top: 2px;
-      background: color-mix(in srgb, var(--theme-bg) 76%, var(--bs-body-color) 10%) !important;
+      height: calc(var(--tabs-height) - 3px);
+      margin: 2px 0 1px;
+      background: color-mix(in srgb, var(--bs-body-color) 5%, transparent) !important;
       opacity: 1;
-      box-shadow:
-        inset 0 1px 0 color-mix(in srgb, var(--bs-body-color) 18%, transparent),
-        inset 0 -2px 0 var(--theme-bg);
+      box-shadow: none;
     }
 
     .btn-tab-bar:has(svg.space-manager-workspace-icon.is-active)::before {
-      content: "";
-      position: absolute;
-      left: 7px;
-      right: 7px;
-      top: 0;
-      height: 2px;
-      border-radius: 0 0 2px 2px;
-      background: currentColor;
-      opacity: 0.38;
+      content: none;
     }
 
     .btn-tab-bar:has(svg.space-manager-workspace-icon.is-active):hover {
-      background: color-mix(in srgb, var(--theme-bg) 72%, var(--bs-body-color) 14%) !important;
+      background: color-mix(in srgb, var(--bs-body-color) 7%, transparent) !important;
       opacity: 1;
     }
 
@@ -206,23 +195,19 @@ export function workspaceToolbarIcon (
   const label = truncateLabel(name)
   const empty = tabCount === 0
   const emptyLabel = empty ? ' Empty' : ''
-  const width = Math.min(190, 24 + label.length * 7 + (empty ? 42 : 0))
+  const width = Math.min(178, 22 + label.length * 6.5 + (empty ? 38 : 0))
   const activeClass = `${active ? ' is-active' : ''}${empty ? ' is-empty' : ''}`
-  const activeAccent = active
-    ? `<rect x="0" y="19" width="${width}" height="2" rx="1" fill="${escapeAttribute(color)}"></rect>`
-    : ''
   const labelWeight = active ? 700 : 600
   const emptyBadge = empty
-    ? `<text x="${width - 34}" y="14" fill="currentColor" font-size="9.5" font-weight="600" font-family="inherit" opacity="0.58">${emptyLabel.trim()}</text>`
+    ? `<text x="${width - 32}" y="14" fill="currentColor" font-size="9" font-weight="600" font-family="inherit" opacity="0.52">${emptyLabel.trim()}</text>`
     : ''
 
   return `
     <svg class="space-manager-workspace-icon${activeClass}" data-workspace-id="${escapeAttribute(workspaceId)}" viewBox="0 0 ${width} 21" width="${width}" height="21" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="7" cy="10" r="4" fill="${escapeAttribute(color)}"></circle>
-      <circle cx="7" cy="10" r="5.5" fill="none" stroke="${escapeAttribute(color)}" stroke-opacity="${active ? '0.85' : '0.28'}" stroke-width="1"></circle>
-      <text x="18" y="14" fill="currentColor" font-size="11.5" font-weight="${labelWeight}" font-family="inherit">${escapeText(label)}</text>
+      <circle cx="7" cy="10" r="3.5" fill="${escapeAttribute(color)}"></circle>
+      <circle cx="7" cy="10" r="5" fill="none" stroke="${escapeAttribute(color)}" stroke-opacity="${active ? '0.72' : '0.22'}" stroke-width="1"></circle>
+      <text x="17" y="14" fill="currentColor" font-size="11" font-weight="${labelWeight}" font-family="inherit">${escapeText(label)}</text>
       ${emptyBadge}
-      ${activeAccent}
     </svg>
   `
 }
