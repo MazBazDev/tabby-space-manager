@@ -21,6 +21,7 @@ class FakeRepository {
 class FakeAdapter {
   tabOpenedSubject = new Subject<ManagedTab>()
   tabClosedSubject = new Subject<ManagedTab>()
+  tabDragActiveSubject = new Subject<ManagedTab|null>()
   visibleTabs: ManagedTab[] = []
   activeTab: ManagedTab|null = null
   attached: ManagedTab[] = []
@@ -33,6 +34,10 @@ class FakeAdapter {
 
   get tabClosed$ () {
     return this.tabClosedSubject.asObservable()
+  }
+
+  get tabDragActive$ () {
+    return this.tabDragActiveSubject.asObservable()
   }
 
   getVisibleTabs (): ManagedTab[] {
@@ -159,6 +164,46 @@ assert.deepStrictEqual(
 assert.strictEqual(runtimeChanges, runtimeChangesBeforeClosingLastTab + 1)
 manager.switchWorkspace(workspaceC.id)
 assert.strictEqual(adapter.visibleTabs.includes(tabC1), false)
+
+const workspaceD = manager.createWorkspace('D', '#444444')!
+const tabD1 = fakeTab('d1')
+const tabD2 = fakeTab('d2')
+adapter.visibleTabs.push(tabD1, tabD2)
+adapter.tabOpenedSubject.next(tabD1)
+adapter.tabOpenedSubject.next(tabD2)
+
+const workspaceE = manager.createWorkspace('E', '#555555')!
+const tabE1 = fakeTab('e1')
+adapter.visibleTabs.push(tabE1)
+adapter.tabOpenedSubject.next(tabE1)
+manager.switchWorkspace(workspaceD.id)
+
+adapter.tabDragActiveSubject.next(tabD2)
+assert.strictEqual(manager.getDraggedTab(), tabD2)
+assert.strictEqual(manager.moveDraggedTabToWorkspace(workspaceE.id), true)
+assert.strictEqual(adapter.visibleTabs.includes(tabD2), true)
+assert.strictEqual(tabD2.color, '#555555')
+assert.deepStrictEqual(
+  manager.getRuntimeView().find(view => view.workspace.id === workspaceD.id)?.tabs.map(tab => tab.title),
+  ['d1'],
+)
+assert.deepStrictEqual(
+  manager.getRuntimeView().find(view => view.workspace.id === workspaceE.id)?.tabs.map(tab => tab.title),
+  ['e1', 'd2'],
+)
+assert.strictEqual(manager.getActiveWorkspace()?.id, workspaceE.id)
+assert.strictEqual(adapter.selected[adapter.selected.length - 1], tabD2)
+
+const runtimeChangesBeforeNoopDrop = runtimeChanges
+assert.strictEqual(manager.moveDraggedTabToWorkspace(workspaceE.id), false)
+assert.strictEqual(manager.moveDraggedTabToWorkspace('missing-workspace'), false)
+assert.strictEqual(runtimeChanges, runtimeChangesBeforeNoopDrop)
+
+adapter.tabDragActiveSubject.next(null)
+assert.strictEqual(manager.getDraggedTab(), null)
+assert.strictEqual(manager.moveDraggedTabToWorkspace(workspaceD.id), false)
+
+assert.strictEqual(adapter.visibleTabs.includes(tabD2), true)
 
 manager.dispose()
 console.log('manager tests passed')

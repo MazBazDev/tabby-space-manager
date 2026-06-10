@@ -18,9 +18,18 @@ function runRendererTest (): void {
 
   try {
     const switchedWorkspaces: string[] = []
+    const droppedWorkspaces: string[] = []
+    let canDropDraggedTab = false
     assert.strictEqual(renderWorkspaceToolbarState([
       fakeView('workspace-a', 'Workspace A', '#111111', true, 0),
-    ], { switchWorkspace: workspaceId => switchedWorkspaces.push(workspaceId) }), true)
+    ], {
+      switchWorkspace: workspaceId => switchedWorkspaces.push(workspaceId),
+      moveDraggedTabToWorkspace: workspaceId => {
+        droppedWorkspaces.push(workspaceId)
+        return true
+      },
+      canDropDraggedTab: () => canDropDraggedTab,
+    }), true)
 
     const host = fakeDocument.findByClass('space-manager-toolbar-host')!
     assert.strictEqual(fakeDocument.toolbarGroup.firstChild, host)
@@ -31,7 +40,14 @@ function runRendererTest (): void {
     assert.strictEqual(renderWorkspaceToolbarState([
       fakeView('workspace-a', 'Renamed A', '#222222', false, 1),
       fakeView('workspace-b', 'Workspace B', '#333333', true, 0),
-    ], { switchWorkspace: workspaceId => switchedWorkspaces.push(workspaceId) }), true)
+    ], {
+      switchWorkspace: workspaceId => switchedWorkspaces.push(workspaceId),
+      moveDraggedTabToWorkspace: workspaceId => {
+        droppedWorkspaces.push(workspaceId)
+        return true
+      },
+      canDropDraggedTab: () => canDropDraggedTab,
+    }), true)
     assert.strictEqual(host.children.length, 2)
     assert.strictEqual(host.children[0].innerHTML.includes('Renamed A'), true)
     assert.strictEqual(host.children[0].innerHTML.includes('Empty'), false)
@@ -40,6 +56,37 @@ function runRendererTest (): void {
     host.children[1].click()
     assert.deepStrictEqual(switchedWorkspaces, ['workspace-b'])
 
+    const dragoverWithoutTab = fakeDragEvent()
+    host.children[1].dispatch('dragover', dragoverWithoutTab)
+    assert.strictEqual(dragoverWithoutTab.defaultPrevented, false)
+
+    canDropDraggedTab = true
+    renderWorkspaceToolbarState([
+      fakeView('workspace-a', 'Renamed A', '#222222', false, 1),
+      fakeView('workspace-b', 'Workspace B', '#333333', true, 0),
+    ], {
+      switchWorkspace: workspaceId => switchedWorkspaces.push(workspaceId),
+      moveDraggedTabToWorkspace: workspaceId => {
+        droppedWorkspaces.push(workspaceId)
+        return true
+      },
+      canDropDraggedTab: () => canDropDraggedTab,
+    })
+    assert.strictEqual(host.children[1].className.includes('is-drop-target'), true)
+
+    const dragoverWithTab = fakeDragEvent()
+    host.children[1].dispatch('dragover', dragoverWithTab)
+    assert.strictEqual(dragoverWithTab.defaultPrevented, true)
+    assert.strictEqual(host.children[1].className.includes('is-drag-over'), true)
+
+    const dropEvent = fakeDragEvent()
+    host.children[1].dispatch('drop', dropEvent)
+    assert.strictEqual(dropEvent.defaultPrevented, true)
+    assert.deepStrictEqual(droppedWorkspaces, ['workspace-b'])
+
+    host.children[0].dispatch('pointerup')
+    assert.deepStrictEqual(droppedWorkspaces, ['workspace-b', 'workspace-a'])
+
     renderWorkspaceToolbarState([
       fakeView('workspace-b', 'Workspace B', '#333333', true, 0),
     ], { switchWorkspace: workspaceId => switchedWorkspaces.push(workspaceId) })
@@ -47,6 +94,15 @@ function runRendererTest (): void {
     assert.strictEqual(host.children[0].dataset.workspaceId, 'workspace-b')
   } finally {
     ;(global as any).document = previousDocument
+  }
+}
+
+function fakeDragEvent (): any {
+  return {
+    defaultPrevented: false,
+    preventDefault () {
+      this.defaultPrevented = true
+    },
   }
 }
 
@@ -102,7 +158,8 @@ class FakeElement {
   innerHTML = ''
   title = ''
   type = ''
-  private listeners: Array<() => void> = []
+  classList = new FakeClassList(this)
+  private listeners: Record<string, Array<(event?: any) => void>> = {}
 
   constructor (
     readonly tagName: string,
@@ -131,14 +188,39 @@ class FakeElement {
     this.children = children
   }
 
-  addEventListener (_event: string, listener: () => void): void {
-    this.listeners.push(listener)
+  addEventListener (event: string, listener: (event?: any) => void): void {
+    this.listeners[event] = [...(this.listeners[event] || []), listener]
   }
 
   click (): void {
-    for (const listener of this.listeners) {
-      listener()
+    this.dispatch('click')
+  }
+
+  dispatch (event: string, payload?: any): void {
+    for (const listener of this.listeners[event] || []) {
+      listener(payload)
     }
+  }
+}
+
+class FakeClassList {
+  constructor (
+    private element: FakeElement,
+  ) {}
+
+  toggle (className: string, force?: boolean): void {
+    const classNames = this.element.className.split(' ').filter(Boolean)
+    const hasClass = classNames.includes(className)
+    const shouldHaveClass = force ?? !hasClass
+
+    if (shouldHaveClass && !hasClass) {
+      classNames.push(className)
+    }
+    if (!shouldHaveClass && hasClass) {
+      classNames.splice(classNames.indexOf(className), 1)
+    }
+
+    this.element.className = classNames.join(' ')
   }
 }
 

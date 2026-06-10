@@ -21,6 +21,7 @@ export interface WorkspaceRepositoryPort {
 export interface WorkspaceAdapterPort {
   readonly tabOpened$: Observable<ManagedTab>
   readonly tabClosed$: Observable<ManagedTab>
+  readonly tabDragActive$: Observable<ManagedTab|null>
   readonly activeTab: ManagedTab|null
   detachTab (tab: ManagedTab): void
   attachTab (tab: ManagedTab): void

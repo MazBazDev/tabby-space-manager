@@ -54,6 +54,19 @@ export function installWorkspaceToolbarStyles (): void {
       opacity: 0.94;
     }
 
+    .btn-tab-bar.space-manager-workspace-button.is-drop-target {
+      outline: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+      outline-offset: -2px;
+    }
+
+    .btn-tab-bar.space-manager-workspace-button.is-drag-over {
+      background: color-mix(in srgb, currentColor 13%, var(--theme-bg) 87%) !important;
+      opacity: 1;
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, currentColor 22%, transparent),
+        inset 0 -2px 0 currentColor;
+    }
+
     .btn-tab-bar:has(svg.space-manager-workspace-icon.is-active) {
       height: var(--tabs-height);
       margin: 0;
@@ -94,6 +107,8 @@ export function installWorkspaceToolbarStyles (): void {
 
 export interface WorkspaceToolbarActions {
   switchWorkspace: (workspaceId: string) => void
+  moveDraggedTabToWorkspace?: (workspaceId: string) => boolean
+  canDropDraggedTab?: () => boolean
 }
 
 export function renderWorkspaceToolbarState (
@@ -123,10 +138,62 @@ export function renderWorkspaceToolbarState (
       view.tabs.length,
     )
     button.addEventListener('click', () => actions.switchWorkspace(view.workspace.id))
+    installDropHandlers(button, view.workspace.id, actions)
     return button
   }))
 
   return true
+}
+
+function installDropHandlers (
+  button: HTMLElement,
+  workspaceId: string,
+  actions: WorkspaceToolbarActions,
+): void {
+  const canDrop = () => actions.canDropDraggedTab?.() === true
+  const setDragOver = (dragOver: boolean) => {
+    button.classList.toggle('is-drop-target', canDrop())
+    button.classList.toggle('is-drag-over', dragOver && canDrop())
+  }
+  const moveDraggedTab = () => {
+    if (!canDrop()) {
+      return false
+    }
+
+    setDragOver(false)
+    return actions.moveDraggedTabToWorkspace?.(workspaceId) === true
+  }
+
+  button.classList.toggle('is-drop-target', canDrop())
+
+  button.addEventListener('dragenter', event => {
+    if (!canDrop()) {
+      return
+    }
+
+    event.preventDefault()
+    setDragOver(true)
+  })
+  button.addEventListener('dragover', event => {
+    if (!canDrop()) {
+      return
+    }
+
+    event.preventDefault()
+    setDragOver(true)
+  })
+  button.addEventListener('dragleave', () => setDragOver(false))
+  button.addEventListener('drop', event => {
+    if (!canDrop()) {
+      return
+    }
+
+    event.preventDefault()
+    moveDraggedTab()
+  })
+  button.addEventListener('pointerenter', () => setDragOver(canDrop()))
+  button.addEventListener('pointerleave', () => setDragOver(false))
+  button.addEventListener('pointerup', () => moveDraggedTab())
 }
 
 export function workspaceToolbarIcon (

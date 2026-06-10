@@ -83,7 +83,11 @@ export default class SpaceManagerModule {
 
         const rendered = renderWorkspaceToolbarState(
           spaces.getRuntimeView(),
-          { switchWorkspace: workspaceId => spaces.switchWorkspace(workspaceId) },
+          {
+            switchWorkspace: workspaceId => spaces.switchWorkspace(workspaceId),
+            moveDraggedTabToWorkspace: workspaceId => spaces.moveDraggedTabToWorkspace(workspaceId),
+            canDropDraggedTab: () => Boolean(spaces.getDraggedTab()),
+          },
         )
         if (!rendered) {
           renderAttempts++

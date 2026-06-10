@@ -18,6 +18,10 @@ export class TabbyWorkspaceAdapter implements WorkspaceAdapterPort {
     return this.app.tabRemoved$
   }
 
+  get tabDragActive$ (): Observable<ManagedTab|null> {
+    return this.app.tabDragActive$
+  }
+
   get activeTab (): ManagedTab|null {
     return this.app.activeTab
   }

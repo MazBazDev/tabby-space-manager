@@ -28,8 +28,10 @@ export class SpaceManagerService {
   private workspaceIdByTab = new Map<ManagedTab, WorkspaceId>()
   private tabOpenedSubscription: Subscription
   private tabClosedSubscription: Subscription
+  private tabDragActiveSubscription: Subscription
   private runtimeChanged = new Subject<void>()
   private switching = false
+  private draggedTab: ManagedTab|null = null
 
   constructor (
     private repository: WorkspaceRepositoryPort,
@@ -38,6 +40,7 @@ export class SpaceManagerService {
     this.state = this.repository.load()
     this.tabOpenedSubscription = this.adapter.tabOpened$.subscribe(tab => this.onTabOpened(tab))
     this.tabClosedSubscription = this.adapter.tabClosed$.subscribe(tab => this.onTabClosed(tab))
+    this.tabDragActiveSubscription = this.adapter.tabDragActive$.subscribe(tab => this.onTabDragActiveChanged(tab))
   }
 
   get runtimeChanged$ (): Observable<void> {
@@ -50,6 +53,10 @@ export class SpaceManagerService {
 
   getActiveWorkspace (): Workspace|null {
     return getActiveWorkspace(this.state)
+  }
+
+  getDraggedTab (): ManagedTab|null {
+    return this.draggedTab
   }
 
   getRuntimeView (): WorkspaceRuntimeView[] {
@@ -135,6 +142,51 @@ export class SpaceManagerService {
     return true
   }
 
+  moveDraggedTabToWorkspace (workspaceId: WorkspaceId): boolean {
+    if (!this.draggedTab) {
+      return false
+    }
+
+    return this.moveTabToWorkspace(this.draggedTab, workspaceId)
+  }
+
+  moveTabToWorkspace (tab: ManagedTab, workspaceId: WorkspaceId): boolean {
+    const workspace = getWorkspace(this.state, workspaceId)
+    if (!workspace) {
+      return false
+    }
+
+    const previousWorkspaceId = this.workspaceIdByTab.get(tab)
+    if (previousWorkspaceId === workspaceId) {
+      return false
+    }
+
+    const previousActiveWorkspaceId = this.state.activeWorkspaceId
+    const nextState = activateWorkspace(this.state, workspaceId)
+    this.registerTab(workspaceId, tab)
+    if (nextState !== this.state) {
+      this.state = nextState
+      this.repository.save(this.state)
+    }
+
+    if (previousActiveWorkspaceId === workspaceId) {
+      this.switching = true
+      try {
+        this.adapter.attachTab(tab)
+        this.adapter.selectTab(tab)
+        this.adapter.applyTabColor(tab, workspace.color)
+      } finally {
+        this.switching = false
+      }
+    } else {
+      this.applyWorkspaceVisibility(previousActiveWorkspaceId, workspaceId)
+      this.adapter.selectTab(tab)
+    }
+
+    this.emitRuntimeChanged()
+    return true
+  }
+
   async openNewTerminalInActiveWorkspace (): Promise<void> {
     if (!this.state.activeWorkspaceId) {
       return
@@ -146,6 +198,7 @@ export class SpaceManagerService {
   dispose (): void {
     this.tabOpenedSubscription.unsubscribe()
     this.tabClosedSubscription.unsubscribe()
+    this.tabDragActiveSubscription.unsubscribe()
     this.runtimeChanged.complete()
   }
 
@@ -163,6 +216,15 @@ export class SpaceManagerService {
     if (this.unregisterTab(tab)) {
       this.emitRuntimeChanged()
     }
+  }
+
+  private onTabDragActiveChanged (tab: ManagedTab|null): void {
+    if (this.draggedTab === tab) {
+      return
+    }
+
+    this.draggedTab = tab
+    this.emitRuntimeChanged()
   }
 
   private applyWorkspaceVisibility (previousWorkspaceId: WorkspaceId|null, nextWorkspaceId: WorkspaceId|null): void {
