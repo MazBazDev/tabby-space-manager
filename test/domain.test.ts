@@ -9,6 +9,7 @@ import {
   isColor,
   nextWorkspaceName,
   normalizeState,
+  removeWorkspace,
   renameWorkspace,
   setWorkspaceColor,
   updateWorkspaceDetails,
@@ -56,6 +57,18 @@ assert.strictEqual(unchangedAfterInvalidActivation, state)
 
 state = activateWorkspace(state, apiId)
 assert.strictEqual(state.activeWorkspaceId, apiId)
+
+const unchangedAfterInvalidRemoval = removeWorkspace(state, 'missing')
+assert.strictEqual(unchangedAfterInvalidRemoval, state)
+
+let removalState = createWorkspace(state, 'Frontend', '#112233')
+const frontendId = removalState.activeWorkspaceId!
+removalState = removeWorkspace(removalState, apiId)
+assert.deepStrictEqual(removalState.workspaces.map(workspace => workspace.id), [frontendId])
+assert.strictEqual(removalState.activeWorkspaceId, frontendId)
+removalState = removeWorkspace(removalState, frontendId)
+assert.deepStrictEqual(removalState.workspaces, [])
+assert.strictEqual(removalState.activeWorkspaceId, null)
 
 const normalized = normalizeState({
   version: 99,

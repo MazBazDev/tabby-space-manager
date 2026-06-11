@@ -124,6 +124,18 @@ export function updateWorkspaceDetails (
   }))
 }
 
+export function removeWorkspace (state: WorkspaceState, workspaceId: WorkspaceId): WorkspaceState {
+  if (!hasWorkspace(state, workspaceId)) {
+    return state
+  }
+
+  return {
+    ...state,
+    workspaces: state.workspaces.filter(workspace => workspace.id !== workspaceId),
+    activeWorkspaceId: state.activeWorkspaceId === workspaceId ? null : state.activeWorkspaceId,
+  }
+}
+
 export function activateWorkspace (state: WorkspaceState, workspaceId: WorkspaceId): WorkspaceState {
   if (!hasWorkspace(state, workspaceId)) {
     return state

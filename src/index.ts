@@ -1,7 +1,6 @@
 import { Injector, NgModule } from '@angular/core'
 import { CommonModule } from '@angular/common'
 import { FormsModule } from '@angular/forms'
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import TabbyCoreModule, {
   AppService,
   CommandProvider,
@@ -10,18 +9,17 @@ import TabbyCoreModule, {
   HotkeyProvider,
   HotkeysService,
   ProfilesService,
-  ToolbarButtonProvider,
 } from 'tabby-core'
-import { SpaceManagerCommandProvider, openWorkspacePanel } from './commandProvider'
+import { SettingsTabProvider } from 'tabby-settings'
+import { SpaceManagerCommandProvider, openWorkspaceSettings } from './commandProvider'
 import { SpaceManagerConfigProvider } from './configProvider'
 import { SpaceManagerHotkeyProvider } from './hotkeyProvider'
+import { SpaceManagerSettingsTabProvider } from './settingsProvider'
 import { SpaceManagerService } from './tabby/spaceManager.service'
 import { TabbyWorkspaceAdapter } from './tabby/adapter'
 import { WorkspaceRepository } from './tabby/repository'
-import { SpaceManagerToolbarButtonProvider } from './toolbarButtonProvider'
 import { installWorkspaceToolbarStyles, renderWorkspaceToolbarState } from './ui/workspaceToolbar'
-import { WorkspaceFormModalComponent } from './ui/workspaceModals.component'
-import { WorkspacePanelComponent } from './ui/workspacePanel.component'
+import { WorkspaceSettingsComponent } from './ui/workspaceSettings.component'
 
 @NgModule({
   imports: [
@@ -33,7 +31,7 @@ import { WorkspacePanelComponent } from './ui/workspacePanel.component'
     { provide: CommandProvider, useClass: SpaceManagerCommandProvider, multi: true },
     { provide: ConfigProvider, useClass: SpaceManagerConfigProvider, multi: true },
     { provide: HotkeyProvider, useClass: SpaceManagerHotkeyProvider, multi: true },
-    { provide: ToolbarButtonProvider, useClass: SpaceManagerToolbarButtonProvider, multi: true },
+    { provide: SettingsTabProvider, useClass: SpaceManagerSettingsTabProvider, multi: true },
     {
       provide: WorkspaceRepository,
       useFactory: (config: ConfigService) => new WorkspaceRepository(config),
@@ -51,20 +49,18 @@ import { WorkspacePanelComponent } from './ui/workspacePanel.component'
     },
   ],
   entryComponents: [
-    WorkspacePanelComponent,
-    WorkspaceFormModalComponent,
+    WorkspaceSettingsComponent,
   ],
   declarations: [
-    WorkspacePanelComponent,
-    WorkspaceFormModalComponent,
+    WorkspaceSettingsComponent,
   ],
 })
 export default class SpaceManagerModule {
   constructor (
     hotkeys: HotkeysService,
-    ngbModal: NgbModal,
     injector: Injector,
     config: ConfigService,
+    app: AppService,
   ) {
     installWorkspaceToolbarStyles()
 
@@ -105,7 +101,7 @@ export default class SpaceManagerModule {
 
     hotkeys.hotkey$.subscribe(async hotkey => {
       if (hotkey === 'space-manager.open-panel') {
-        openWorkspacePanel(ngbModal)
+        openWorkspaceSettings(app)
       }
       if (hotkey === 'space-manager.deactivate-workspace') {
         injector.get(SpaceManagerService).deactivateWorkspace()

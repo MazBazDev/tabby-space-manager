@@ -1,0 +1,54 @@
+.space-manager-settings
+  .space-manager-heading
+    h3 Workspaces
+    .space-manager-summary
+      span {{ views.length }} workspaces
+      span.ms-2 {{ totalTerminals }} terminals
+      span.ms-2(*ngIf="activeWorkspaceName") Active: {{ activeWorkspaceName }}
+
+  .form-line
+    .header
+      .title New workspace
+    form.space-manager-create-line((ngSubmit)="createWorkspace()")
+      input.form-control(name="newName", [(ngModel)]="newName", placeholder="Workspace name")
+      input.form-control(type="color", name="newColor", [(ngModel)]="newColor")
+      button.btn.btn-primary(type="submit", [disabled]="!canCreate()")
+        i.fas.fa-plus.me-2
+        span Create
+
+  .form-line
+    .header
+      .title Workspace list
+
+    .alert.alert-info(*ngIf="!views.length")
+      span No workspace yet.
+
+    .space-manager-list.list-group.list-group-light(*ngIf="views.length")
+      .space-manager-item.list-group-item(*ngFor="let view of views", [class.is-active]="view.active")
+        span.space-manager-color([style.background]="view.workspace.color")
+
+        ng-container(*ngIf="editingWorkspaceId !== view.workspace.id")
+          div
+            .space-manager-title-row
+              .space-manager-name {{ view.workspace.name }}
+              .space-manager-active-badge(*ngIf="view.active") Active
+            .space-manager-meta
+              span {{ view.tabs.length }} terminals
+          .space-manager-actions
+            button.btn.btn-sm.btn-secondary(type="button", *ngIf="!view.active", (click)="activateWorkspace(view.workspace.id)") Activate
+            button.btn.btn-sm.btn-secondary(type="button", *ngIf="view.active", (click)="deactivateWorkspace()") Deactivate
+            button.btn.btn-sm.btn-link(type="button", (click)="startEdit(view.workspace)")
+              i.fas.fa-pen.me-2
+              span Edit
+            button.btn.btn-sm.btn-link.text-danger(type="button", (click)="deleteWorkspace(view)")
+              i.fas.fa-trash.me-2
+              span Delete
+
+        ng-container(*ngIf="editingWorkspaceId === view.workspace.id")
+          .space-manager-edit
+            .space-manager-fields
+              input.form-control(name="editName-{{ view.workspace.id }}", [(ngModel)]="editName")
+              input.form-control(type="color", name="editColor-{{ view.workspace.id }}", [(ngModel)]="editColor")
+          .space-manager-actions
+            button.btn.btn-sm.btn-primary(type="button", [disabled]="!canSaveEdit()", (click)="saveEdit(view.workspace.id)") Save
+            button.btn.btn-sm.btn-secondary(type="button", (click)="cancelEdit()") Cancel

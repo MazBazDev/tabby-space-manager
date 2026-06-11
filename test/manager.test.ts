@@ -205,6 +205,49 @@ assert.strictEqual(manager.moveDraggedTabToWorkspace(workspaceD.id), false)
 
 assert.strictEqual(adapter.visibleTabs.includes(tabD2), true)
 
+const workspaceF = manager.createWorkspace('F', '#666666')!
+const tabF1 = fakeTab('f1')
+const tabF2 = fakeTab('f2')
+adapter.visibleTabs.push(tabF1, tabF2)
+adapter.tabOpenedSubject.next(tabF1)
+adapter.tabOpenedSubject.next(tabF2)
+assert.strictEqual(tabF1.color, '#666666')
+assert.strictEqual(tabF2.color, '#666666')
+
+assert.strictEqual(manager.deleteWorkspace(workspaceF.id), true)
+assert.strictEqual(manager.getActiveWorkspace(), null)
+assert.strictEqual(manager.getRuntimeView().some(view => view.workspace.id === workspaceF.id), false)
+assert.strictEqual(adapter.visibleTabs.includes(tabF1), true)
+assert.strictEqual(adapter.visibleTabs.includes(tabF2), true)
+assert.strictEqual(tabF1.color, null)
+assert.strictEqual(tabF2.color, null)
+assert.strictEqual(adapter.selected[adapter.selected.length - 1], tabF1)
+
+const workspaceG = manager.createWorkspace('G', '#777777')!
+const tabG1 = fakeTab('g1')
+adapter.visibleTabs.push(tabG1)
+adapter.tabOpenedSubject.next(tabG1)
+const workspaceH = manager.createWorkspace('H', '#888888')!
+const tabH1 = fakeTab('h1')
+adapter.visibleTabs.push(tabH1)
+adapter.tabOpenedSubject.next(tabH1)
+adapter.selectTab(tabH1)
+assert.strictEqual(adapter.visibleTabs.includes(tabG1), false)
+
+assert.strictEqual(manager.deleteWorkspace(workspaceG.id), true)
+assert.strictEqual(manager.getActiveWorkspace()?.id, workspaceH.id)
+assert.strictEqual(adapter.visibleTabs.includes(tabG1), true)
+assert.strictEqual(tabG1.color, null)
+assert.strictEqual(adapter.selected[adapter.selected.length - 1], tabH1)
+assert.strictEqual(
+  manager.getRuntimeView().some(view => view.tabs.some(tab => tab.title === 'g1')),
+  false,
+)
+
+const runtimeChangesBeforeMissingDelete = runtimeChanges
+assert.strictEqual(manager.deleteWorkspace('missing-workspace'), false)
+assert.strictEqual(runtimeChanges, runtimeChangesBeforeMissingDelete)
+
 manager.dispose()
 console.log('manager tests passed')
 

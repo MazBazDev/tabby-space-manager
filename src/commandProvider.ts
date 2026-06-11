@@ -1,26 +1,29 @@
 import { Injectable, Injector } from '@angular/core'
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
-import { Command, CommandContext, CommandProvider } from 'tabby-core'
+import { AppService, Command, CommandContext, CommandProvider } from 'tabby-core'
+import { SettingsTabComponent } from 'tabby-settings'
 import { SpaceManagerService } from './tabby/spaceManager.service'
-import { WorkspacePanelComponent } from './ui/workspacePanel.component'
 import { workspaceToolbarIcon } from './ui/workspaceToolbar'
 
-export function openWorkspacePanel (ngbModal: NgbModal): void {
-  const modal = ngbModal.open(WorkspacePanelComponent, {
-    backdrop: true,
-    centered: true,
-    keyboard: true,
-    scrollable: false,
-    size: 'lg',
-  })
+export const WORKSPACE_SETTINGS_TAB_ID = 'space-manager'
 
-  modal.result.catch(() => undefined)
+export function openWorkspaceSettings (app: AppService): void {
+  const settingsTab = app.tabs.find(tab => tab instanceof SettingsTabComponent)
+  if (settingsTab) {
+    ;(settingsTab as SettingsTabComponent).activeTab = WORKSPACE_SETTINGS_TAB_ID
+    app.selectTab(settingsTab)
+    return
+  }
+
+  app.openNewTabRaw({
+    type: SettingsTabComponent,
+    inputs: { activeTab: WORKSPACE_SETTINGS_TAB_ID },
+  })
 }
 
 @Injectable()
 export class SpaceManagerCommandProvider extends CommandProvider {
   constructor (
-    private ngbModal: NgbModal,
+    private app: AppService,
     private injector: Injector,
   ) {
     super()
@@ -49,9 +52,9 @@ export class SpaceManagerCommandProvider extends CommandProvider {
       ...workspaceCommands,
       {
         id: 'space-manager.open-panel',
-        label: 'Workspace: Open Panel',
+        label: 'Workspace: Open Settings',
         sublabel: 'Space Manager',
-        run: async () => openWorkspacePanel(this.ngbModal),
+        run: async () => openWorkspaceSettings(this.app),
       },
       {
         id: 'space-manager.deactivate-workspace',

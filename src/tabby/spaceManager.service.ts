@@ -6,6 +6,7 @@ import {
   deactivateWorkspace,
   getActiveWorkspace,
   getWorkspace,
+  removeWorkspace,
   renameWorkspace,
   setWorkspaceColor,
   updateWorkspaceDetails,
@@ -127,6 +128,39 @@ export class SpaceManagerService {
     this.repository.save(this.state)
     this.applyWorkspaceVisibility(previousActiveWorkspaceId, null)
     this.emitRuntimeChanged()
+  }
+
+  deleteWorkspace (workspaceId: WorkspaceId): boolean {
+    const removedTabs = this.getTabsForWorkspace(workspaceId)
+    const previouslyActiveTab = this.adapter.activeTab
+    const nextState = removeWorkspace(this.state, workspaceId)
+    if (nextState === this.state) {
+      return false
+    }
+
+    this.state = nextState
+    this.repository.save(this.state)
+    this.tabsByWorkspaceId.delete(workspaceId)
+
+    this.switching = true
+    try {
+      for (const tab of removedTabs) {
+        this.workspaceIdByTab.delete(tab)
+        this.adapter.attachTab(tab)
+        this.adapter.applyTabColor(tab, null)
+      }
+    } finally {
+      this.switching = false
+    }
+
+    if (!this.state.activeWorkspaceId && removedTabs.length) {
+      this.adapter.selectTab(removedTabs[0])
+    } else if (this.state.activeWorkspaceId && previouslyActiveTab) {
+      this.adapter.selectTab(previouslyActiveTab)
+    }
+
+    this.emitRuntimeChanged()
+    return true
   }
 
   moveActiveTabToActiveWorkspace (): boolean {
